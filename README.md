@@ -92,7 +92,7 @@ Prérequis : Docker avec Docker Compose v2. Rien d'autre à installer : PHP, Com
 docker compose up --build
 ```
 
-Au premier lancement, le conteneur backend installe les dépendances PHP, crée `backend/.env` à partir du modèle, génère la clé de l'application et lance les migrations. Le conteneur frontend installe les dépendances npm.
+Au premier lancement, le conteneur backend installe les dépendances PHP, crée `backend/.env` à partir du modèle, génère la clé de l'application et lance les migrations. Les dépendances npm du frontend sont installées dans l'image et réinstallées seulement si `package-lock.json` change.
 
 | Service | Adresse | Rôle |
 |---------|---------|------|
@@ -127,6 +127,8 @@ Les deux Dockerfile sont multi-stage. Docker Compose utilise l'étape `dev`. L'�
 docker build -f docker/backend/Dockerfile --target prod -t assistant-doc-backend .
 docker build -f docker/frontend/Dockerfile --target prod --build-arg VITE_API_URL=https://exemple.fr/api -t assistant-doc-frontend .
 ```
+
+L'image backend de prod n'embarque aucun `.env` : passez `APP_KEY`, `DB_*` et `AI_*` comme variables d'environnement du conteneur (`docker run -e ...` ou `--env-file`).
 
 La production officielle reste le VPS imposé, sans conteneurs (voir [`docs/installation.md`](docs/installation.md)). Les images `prod` servent à tester un build de production en local.
 
