@@ -60,7 +60,10 @@ Deux `package.json` coexistent :
 │   └── .env.example    # Variables du frontend : URL de l'API (modèle)
 ├── database/           # Script SQL de création de base (livrable)
 ├── docs/               # Installation, guide utilisateur, architecture, RAG
-├── docker/backend/     # Image PHP de développement et script de démarrage
+├── docker/
+│   ├── backend/        # Dockerfile multi-stage (dev, prod) et script de démarrage
+│   └── frontend/       # Dockerfile multi-stage (dev, build, prod)
+├── .dockerignore       # Exclut secrets et dépendances du contexte de build
 ├── compose.yaml        # Environnement de dev : MariaDB + backend + frontend
 ├── .gitignore          # Ignore tous les .env, quel que soit le dossier
 └── README.md
@@ -113,7 +116,19 @@ docker compose down -v                            # arrêter et effacer la base
 
 > Si votre UID n'est pas 1000 (vérifier avec `id -u`), lancez avec `HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build` pour que les fichiers créés par le backend vous appartiennent.
 
-Docker ne sert qu'au développement : la production tourne sur le VPS imposé, sans conteneurs (voir [`docs/installation.md`](docs/installation.md)).
+Les deux Dockerfile sont multi-stage. Docker Compose utilise l'étape `dev`. L'étape `prod` produit des images autonomes, sans le code monté ni les outils de dev :
+
+| Image | Étapes | Image `prod` |
+|-------|--------|--------------|
+| `docker/backend/Dockerfile` | `base` → `vendor` / `dev` → `prod` | Apache + PHP 8.4 (OPcache), dépendances sans les paquets de dev |
+| `docker/frontend/Dockerfile` | `deps` → `dev` / `build` → `prod` | Apache qui sert le `dist/` compilé (environ 70 Mo) |
+
+```bash
+docker build -f docker/backend/Dockerfile --target prod -t assistant-doc-backend .
+docker build -f docker/frontend/Dockerfile --target prod --build-arg VITE_API_URL=https://exemple.fr/api -t assistant-doc-frontend .
+```
+
+La production officielle reste le VPS imposé, sans conteneurs (voir [`docs/installation.md`](docs/installation.md)). Les images `prod` servent à tester un build de production en local.
 
 ## Démarrage sans Docker
 

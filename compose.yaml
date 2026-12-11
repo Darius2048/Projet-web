@@ -25,7 +25,11 @@ services:
       retries: 20
 
   backend:
-    build: ./docker/backend
+    # "dev" stage of the multi-stage image.
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+      target: dev
     # Run as the host user so created files stay editable.
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     environment:
@@ -45,13 +49,11 @@ services:
         condition: service_healthy
 
   frontend:
-    image: node:22
-    working_dir: /app
-    # Run npm ci only when the lockfile changed, then start Vite.
-    command: >
-      sh -c "cmp -s package-lock.json node_modules/.package-lock.stamp
-      || (npm ci && cp package-lock.json node_modules/.package-lock.stamp);
-      npm run dev -- --host 0.0.0.0 --port 5173"
+    # "dev" stage of the multi-stage image.
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+      target: dev
     volumes:
       - ./frontend:/app
       # Keep Linux node_modules apart from the host's.

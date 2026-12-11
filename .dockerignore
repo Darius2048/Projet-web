@@ -1,0 +1,25 @@
+# Keep the build context small and free of secrets.
+.git
+.remember
+.idea
+docs
+database
+
+# Dependencies are installed inside the images.
+**/node_modules
+**/vendor
+
+# Env files hold secrets.
+**/.env
+**/.env.*
+!**/.env.example
+
+# Build output and local caches.
+frontend/dist
+backend/bootstrap/cache/*.php
+backend/storage/logs/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/public/hot
+backend/public/build
