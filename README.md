@@ -60,6 +60,8 @@ Deux `package.json` coexistent :
 │   └── .env.example    # Variables du frontend : URL de l'API (modèle)
 ├── database/           # Script SQL de création de base (livrable)
 ├── docs/               # Installation, guide utilisateur, architecture, RAG
+├── docker/backend/     # Image PHP de développement et script de démarrage
+├── compose.yaml        # Environnement de dev : MariaDB + backend + frontend
 ├── .gitignore          # Ignore tous les .env, quel que soit le dossier
 └── README.md
 ```
@@ -79,7 +81,41 @@ Les fichiers `.env` contiennent les clés d'API : **ils ne doivent jamais être 
 
 > Les variables du frontend (`VITE_*`) sont intégrées au JavaScript envoyé au navigateur : n'y mettez **jamais** de clé d'API.
 
-## Démarrage (développement local)
+## Démarrage avec Docker (recommandé)
+
+Prérequis : Docker avec Docker Compose v2. Rien d'autre à installer : PHP, Composer, Node.js et MariaDB tournent dans des conteneurs.
+
+```bash
+docker compose up --build
+```
+
+Au premier lancement, le conteneur backend installe les dépendances PHP, crée `backend/.env` à partir du modèle, génère la clé de l'application et lance les migrations. Le conteneur frontend installe les dépendances npm.
+
+| Service | Adresse | Rôle |
+|---------|---------|------|
+| `frontend` | http://localhost:5173 | SPA React (Vite, rechargement à chaud) |
+| `backend` | http://localhost:8000 | API Laravel (`php artisan serve`) |
+| `mariadb` | `localhost:3307` (utilisateur et mot de passe `assistant_doc`) | Base MariaDB 11.8, accessible depuis un client SQL de la machine |
+
+Le code de `backend/` et `frontend/` est monté dans les conteneurs : une modification est prise en compte sans rebuild. Les clés d'API (`AI_*`) se renseignent toujours dans `backend/.env`. Les variables `DB_*` sont en revanche imposées par `compose.yaml`.
+
+Commandes courantes :
+
+```bash
+docker compose up -d                              # lancer en arrière-plan
+docker compose logs -f backend                    # suivre les journaux d'un service
+docker compose exec backend php artisan migrate   # lancer une commande artisan
+docker compose exec backend composer require ...  # ajouter un paquet PHP
+docker compose exec frontend npm install ...      # ajouter un paquet npm
+docker compose down                               # arrêter (les données sont conservées)
+docker compose down -v                            # arrêter et effacer la base
+```
+
+> Si votre UID n'est pas 1000 (vérifier avec `id -u`), lancez avec `HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose up --build` pour que les fichiers créés par le backend vous appartiennent.
+
+Docker ne sert qu'au développement : la production tourne sur le VPS imposé, sans conteneurs (voir [`docs/installation.md`](docs/installation.md)).
+
+## Démarrage sans Docker
 
 Prérequis : PHP ≥ 8.3 avec l'extension `pdo_mysql` activée, Composer 2, Node.js 20.19+ ou 22.12+, et un serveur MariaDB ≥ 11.7 avec une base vide.
 

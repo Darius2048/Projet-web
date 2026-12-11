@@ -2,6 +2,8 @@
 
 ## Développement local
 
+Le plus simple est Docker : `docker compose up --build` à la racine du dépôt lance MariaDB, le backend et le frontend (voir la section « Démarrage avec Docker » du README). Sans Docker, suivre les étapes ci-dessous.
+
 Prérequis :
 
 - PHP ≥ 8.3 avec l'extension `pdo_mysql` (sur certaines distributions, décommenter `extension=pdo_mysql` dans `php.ini`)
