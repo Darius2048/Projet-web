@@ -1,9 +1,8 @@
-# Fichiers d'environnement : contiennent des secrets (clés d'API, mots de passe).
-# Ignorés dans tous les dossiers, seuls les modèles .env.example sont suivis.
+# Env files hold secrets. Only .env.example is tracked.
 .env
 .env.*
 !.env.example
 
-# Éditeurs et système
+# Editors and OS
 .idea/
 .DS_Store

@@ -1,0 +1,68 @@
+# Local dev stack: MariaDB, Laravel API, React SPA.
+# Run: docker compose up --build
+# Dev only. Prod runs on the VPS without Docker.
+
+name: assistant-doc
+
+services:
+  mariadb:
+    # 11.8 LTS supports the VECTOR type.
+    image: mariadb:11.8
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE:-assistant_doc}
+      MARIADB_USER: ${DB_USERNAME:-assistant_doc}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-assistant_doc}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+    ports:
+      # Host port 3307 avoids clashing with a local MariaDB.
+      - "${DB_FORWARD_PORT:-3307}:3306"
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    # "dev" stage of the multi-stage image.
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+      target: dev
+    # Run as the host user so created files stay editable.
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      # Overrides backend/.env. The DB host is "mariadb" here.
+      DB_CONNECTION: mariadb
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-assistant_doc}
+      DB_USERNAME: ${DB_USERNAME:-assistant_doc}
+      DB_PASSWORD: ${DB_PASSWORD:-assistant_doc}
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+  frontend:
+    # "dev" stage of the multi-stage image.
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+      target: dev
+    volumes:
+      - ./frontend:/app
+      # Keep Linux node_modules apart from the host's.
+      - frontend-node-modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  mariadb-data:
+  frontend-node-modules:
