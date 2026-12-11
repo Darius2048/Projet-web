@@ -12,7 +12,7 @@ dist
 dist-ssr
 *.local
 
-# Environnement (seul le modèle est suivi)
+# Env files (only .env.example is tracked)
 .env
 .env.*
 !.env.example

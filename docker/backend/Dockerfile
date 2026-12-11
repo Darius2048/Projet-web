@@ -1,19 +1,19 @@
-# Image de développement du backend Laravel.
-# PHP 8.4 : la version fournie par Debian 13, comme sur le VPS de prod.
+# Dev image for the Laravel backend.
+# PHP 8.4 matches Debian 13 on the prod VPS.
 FROM php:8.4-cli
 
-# Outils requis par Composer (téléchargement et décompression des paquets)
+# Tools Composer needs to fetch packages.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git unzip \
     && rm -rf /var/lib/apt/lists/*
 
-# Extensions PHP : pdo_mysql pour MariaDB, intl et zip pour Laravel et Composer
+# PHP extensions for MariaDB, Laravel and Composer.
 COPY --from=mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions pdo_mysql intl zip
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
-# Cache Composer accessible à l'utilisateur non root défini dans compose.yaml
+# Writable Composer cache for the non-root user.
 ENV COMPOSER_HOME=/tmp/composer
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh

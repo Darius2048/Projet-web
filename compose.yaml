@@ -1,14 +1,12 @@
-# Environnement de développement local : MariaDB + API Laravel + SPA React.
-# Lancement : docker compose up --build   (voir README, section Docker)
-#
-# Ne sert pas en production : le VPS imposé tourne sans Docker
-# (Debian 13, Apache 2, PHP, MariaDB). Voir docs/installation.md.
+# Local dev stack: MariaDB, Laravel API, React SPA.
+# Run: docker compose up --build
+# Dev only. Prod runs on the VPS without Docker.
 
 name: assistant-doc
 
 services:
   mariadb:
-    # 11.8 LTS : version minimale conseillée pour le type VECTOR
+    # 11.8 LTS supports the VECTOR type.
     image: mariadb:11.8
     environment:
       MARIADB_DATABASE: ${DB_DATABASE:-assistant_doc}
@@ -16,7 +14,7 @@ services:
       MARIADB_PASSWORD: ${DB_PASSWORD:-assistant_doc}
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
     ports:
-      # 3307 côté machine pour ne pas gêner un MariaDB local déjà lancé
+      # Host port 3307 avoids clashing with a local MariaDB.
       - "${DB_FORWARD_PORT:-3307}:3306"
     volumes:
       - mariadb-data:/var/lib/mysql
@@ -28,12 +26,10 @@ services:
 
   backend:
     build: ./docker/backend
-    # Même UID que l'utilisateur de la machine : les fichiers créés
-    # (vendor/, storage/, .env) restent modifiables hors du conteneur.
+    # Run as the host user so created files stay editable.
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     environment:
-      # Prend le pas sur backend/.env : à l'intérieur de Docker, la base
-      # s'appelle « mariadb » et non 127.0.0.1.
+      # Overrides backend/.env. The DB host is "mariadb" here.
       DB_CONNECTION: mariadb
       DB_HOST: mariadb
       DB_PORT: 3306
@@ -51,16 +47,14 @@ services:
   frontend:
     image: node:22
     working_dir: /app
-    # npm ci seulement si package-lock.json a changé depuis la dernière
-    # installation, puis serveur Vite ouvert hors du conteneur.
+    # Run npm ci only when the lockfile changed, then start Vite.
     command: >
       sh -c "cmp -s package-lock.json node_modules/.package-lock.stamp
       || (npm ci && cp package-lock.json node_modules/.package-lock.stamp);
       npm run dev -- --host 0.0.0.0 --port 5173"
     volumes:
       - ./frontend:/app
-      # node_modules dans un volume : les binaires natifs (Linux) ne se
-      # mélangent pas avec ceux installés sur la machine (macOS, Windows).
+      # Keep Linux node_modules apart from the host's.
       - frontend-node-modules:/app/node_modules
     ports:
       - "5173:5173"
